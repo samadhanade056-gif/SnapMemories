@@ -1,0 +1,15 @@
+{
+  "name": "snapmemories-ftp-server",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Standalone FTPS/FTP ingest server for Canon, Nikon, and Sony cameras using ftp-srv",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "ftp-srv": "^4.6.3"
+  }
+}

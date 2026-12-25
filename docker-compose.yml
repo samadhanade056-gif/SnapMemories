@@ -1,0 +1,105 @@
+services:
+  mongodb:
+    image: mongo:7
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    restart: unless-stopped
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+
+  ai-service:
+    build:
+      context: ./ai-service
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    environment:
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-change_this_local_ai_key_32_characters}
+      FACE_MODEL_NAME: buffalo_l
+      ALLOW_PRIVATE_IMAGE_URLS: "true"
+    volumes:
+      - ai_models:/app/models
+
+  backend:
+    build:
+      context: ./backend
+    restart: unless-stopped
+    ports:
+      - "5000:5000"
+    depends_on:
+      - mongodb
+      - redis
+      - qdrant
+      - ai-service
+    environment:
+      NODE_ENV: development
+      PORT: 5000
+      CLIENT_URL: http://localhost:5173
+      FRONTEND_URL: http://localhost:5173
+      MONGODB_URI: mongodb://mongodb:27017/snapmemories_ai
+      JWT_SECRET: ${JWT_SECRET:-change_this_local_jwt_secret_at_least_32_chars}
+      BIOMETRIC_ENCRYPTION_KEY: ${BIOMETRIC_ENCRYPTION_KEY:-change_this_local_biometric_key_32_chars}
+      BIOMETRIC_RETENTION_DAYS: 30
+      REDIS_URL: redis://redis:6379
+      QDRANT_URL: http://qdrant:6333
+      AI_SERVICE_URL: http://ai-service:8000
+      AI_SERVICE_API_KEY: ${AI_SERVICE_API_KEY:-change_this_local_ai_key_32_characters}
+    volumes:
+      - backend_uploads:/app/uploads
+
+  ftp-server:
+    build:
+      context: ./backend
+      dockerfile: ftp-server/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      - mongodb
+      - redis
+    ports:
+      - "2121:2121"
+      - "30000-30010:30000-30010"
+    environment:
+      MONGODB_URI: mongodb://mongodb:27017/snapmemories_ai
+      JWT_SECRET: ${JWT_SECRET:-change_this_local_jwt_secret_at_least_32_chars}
+      REDIS_URL: redis://redis:6379
+      FTP_PORT: 2121
+      FTP_PASV_URL: 127.0.0.1
+      FTP_PASV_MIN: 30000
+      FTP_PASV_MAX: 30010
+      FTP_ALLOW_PLAIN: "true"
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: http://localhost:5000/api
+        VITE_SOCKET_URL: http://localhost:5000
+    restart: unless-stopped
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  mongo_data:
+  redis_data:
+  qdrant_data:
+  ai_models:
+  backend_uploads:

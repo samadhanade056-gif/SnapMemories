@@ -1,0 +1,65 @@
+name: SnapMemories CI/CD
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  backend:
+    name: Backend Tests & Checks
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+        env:
+          NODE_ENV: test
+          JWT_SECRET: ci-test-jwt-secret-key-at-least-32-characters-long
+          BIOMETRIC_ENCRYPTION_KEY: ci-test-biometric-key-32-characters-long
+
+  frontend:
+    name: Frontend Tests & Build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm test -- --run
+      - run: npm run build
+
+  ai-service:
+    name: AI Service Syntax Check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m py_compile ai-service/app/*.py ai-service/test_ai_service.py
+
+  docker-verify:
+    name: Verify Docker Builds
+    runs-on: ubuntu-latest
+    needs: [backend, frontend, ai-service]
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t snapmemories-backend ./backend
+      - run: docker build -t snapmemories-frontend ./frontend
+      - run: docker build -f backend/ftp-server/Dockerfile -t snapmemories-ftp ./backend

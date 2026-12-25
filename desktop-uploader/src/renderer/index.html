@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SnapMemories Uploader</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="header">
+        <div>
+          <p class="brand">SnapMemories</p>
+          <p class="subtitle" id="event-label">Not connected</p>
+        </div>
+        <span class="status-pill" id="status-pill">Disconnected</span>
+      </header>
+
+      <!-- Token Connection Section -->
+      <section class="card" id="connect-card">
+        <label class="field-label">Server URL</label>
+        <input id="server-url" class="input" type="url" value="http://localhost:5000" placeholder="https://api.yourdomain.com" />
+
+        <label class="field-label">Desktop Upload Token (or Paste Link)</label>
+        <input id="token-input" class="input" type="password" placeholder="Paste X-Upload-Token or /capture/… link" />
+
+        <p class="error-text hidden" id="connect-error"></p>
+        <button id="connect-btn" class="btn btn-gold">Connect Event</button>
+      </section>
+
+      <!-- Active Sync Controls -->
+      <section class="card hidden" id="controls-card">
+        <div class="row-between">
+          <div>
+            <p class="field-label" style="margin:0;">Watched Folder</p>
+            <p class="folder-path" id="folder-path">No folder selected</p>
+          </div>
+          <button id="pick-folder-btn" class="btn btn-outline btn-sm">Choose</button>
+        </div>
+
+        <label class="toggle-row">
+          <span>
+            <strong>Resize before upload</strong>
+            <small>2500px max edge · Original kept locally</small>
+          </span>
+          <input id="resize-toggle" type="checkbox" checked />
+        </label>
+
+        <div class="stats-grid">
+          <div class="stat">
+            <span class="stat-value" id="stat-sent">0</span>
+            <span class="stat-label">Total Sent</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value" id="stat-speed">0 KB/s</span>
+            <span class="stat-label">Speed</span>
+          </div>
+          <div class="stat">
+            <span class="stat-value danger" id="stat-errors">0</span>
+            <span class="stat-label">Errors</span>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="pause-btn" class="btn btn-outline btn-sm">Pause</button>
+          <button id="retry-btn" class="btn btn-outline btn-sm">Retry Errors</button>
+          <button id="disconnect-btn" class="btn btn-ghost btn-sm">Disconnect</button>
+        </div>
+      </section>
+
+      <!-- Queue List -->
+      <section class="card queue-card">
+        <div class="row-between" style="margin-bottom:10px;">
+          <p class="field-label" style="margin:0;">Upload Queue (<span id="queue-count">0</span>)</p>
+          <button id="clear-btn" class="link-btn">Clear done</button>
+        </div>
+        <div id="queue-list" class="queue-list">
+          <p class="empty-msg">Select a tethered folder to start watching for new JPEG files.</p>
+        </div>
+      </section>
+
+      <footer class="footer">
+        Closing this window minimizes to the system tray.
+      </footer>
+    </div>
+    <script src="./renderer.js"></script>
+  </body>
+</html>

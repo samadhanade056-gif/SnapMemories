@@ -1,0 +1,40 @@
+# Environment variables & secrets (NEVER commit real credentials)
+.env
+.env.*
+!.env.example
+!.env.production.example
+*.env
+!*.env.example
+
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Build outputs
+dist/
+build/
+out/
+coverage/
+
+# Local services, databases, uploaded user photos & AI models
+.local-services/
+uploads/
+backend/uploads/
+ai-service/models/
+*.onnx
+*.pt
+*.pth
+
+# Logs & OS / editor files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+tmp/
+*.tmp
