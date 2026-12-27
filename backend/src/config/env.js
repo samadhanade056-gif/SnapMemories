@@ -4,17 +4,22 @@ dotenv.config();
 
 const clientOrigins = (process.env.CLIENT_URL || 'http://localhost:5173')
   .split(',')
-  .map((origin) => origin.trim())
+  .map((origin) => origin.trim().replace(/\/+$/, ''))
   .filter(Boolean);
+
+const rawMongoUri = (
+  process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/snapmemories_ai'
+)
+  .trim()
+  .replace(/^["']|["']$/g, '');
 
 export const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   isProduction: process.env.NODE_ENV === 'production',
   port: Number(process.env.PORT) || 5000,
   clientOrigins,
-  mongodbUri:
-    process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/snapmemories_ai',
-  jwtSecret: process.env.JWT_SECRET || '',
+  mongodbUri: rawMongoUri,
+  jwtSecret: (process.env.JWT_SECRET || '').trim(),
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '7d',
   jwtCookieExpiresDays: Number(process.env.JWT_COOKIE_EXPIRES_DAYS) || 7,
   cookieName: process.env.COOKIE_NAME || 'snapmemories_token',

@@ -4,7 +4,8 @@ import toast from 'react-hot-toast';
 const TOKEN_STORAGE_KEY = 'snapmemories_auth_token';
 const GUEST_TOKEN_STORAGE_KEY = 'snapmemories_guest_session';
 
-const baseURL = import.meta.env.VITE_API_URL || '/api';
+const rawBaseURL = (import.meta.env.VITE_API_URL || '/api').trim();
+const baseURL = rawBaseURL.replace(/\/+$/, '') || '/api';
 
 /**
  * Shared Axios instance configured for SnapMemories API.

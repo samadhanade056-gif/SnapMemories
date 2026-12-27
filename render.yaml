@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: snapmemories-backend
+    runtime: node
+    plan: free
+    rootDir: backend
+    branch: main
+    buildCommand: npm install
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: JWT_COOKIE_EXPIRES_DAYS
+        value: 7
+      - key: COOKIE_NAME
+        value: snapmemories_token
+      - key: CLOUDINARY_DELIVERY_TYPE
+        value: authenticated
+      - key: CLOUDINARY_REQUIRE_DIRECT
+        value: true
+      - key: QDRANT_COLLECTION
+        value: snapmemories_faces
+      - key: FACE_MATCH_THRESHOLD
+        value: 0.75
+      - key: MONGODB_URI
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: FRONTEND_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: QDRANT_URL
+        sync: false
+      - key: QDRANT_API_KEY
+        sync: false
+      - key: AI_SERVICE_URL
+        sync: false
+      - key: AI_SERVICE_API_KEY
+        sync: false
