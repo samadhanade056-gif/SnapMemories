@@ -4,7 +4,9 @@ import { processPhotoJob } from '../../jobs/photoProcessor.js';
 
 export const PHOTO_QUEUE_NAME = 'photo-processing';
 
-const redisUrl = process.env.REDIS_URL || 'redis://127.0.0.1:6379';
+const redisUrl = (process.env.REDIS_URL || '').trim();
+const isProduction = process.env.NODE_ENV === 'production';
+const effectiveRedisUrl = redisUrl || (isProduction ? '' : 'redis://127.0.0.1:6379');
 
 let connection = null;
 let photoQueue = null;
@@ -68,14 +70,19 @@ export function isQueueReady() {
 export function initPhotoQueue() {
   if (photoQueue) return photoQueue;
 
+  if (!effectiveRedisUrl) {
+    logUnavailableOnce('REDIS_URL not configured in production');
+    return null;
+  }
+
   try {
-    connection = new Redis(redisUrl, {
+    connection = new Redis(effectiveRedisUrl, {
       maxRetriesPerRequest: null,
       enableReadyCheck: false,
       lazyConnect: true,
       retryStrategy(times) {
         if (times > 3) {
-          logUnavailableOnce(`Redis unreachable at ${redisUrl}`);
+          logUnavailableOnce(`Redis unreachable at ${effectiveRedisUrl}`);
           return null;
         }
         return Math.min(times * 500, 2000);
@@ -86,7 +93,7 @@ export function initPhotoQueue() {
       redisReady = true;
       warnedUnavailable = false;
       console.log(
-        `[QUEUE] Redis connected (${redisUrl}) — BullMQ "${PHOTO_QUEUE_NAME}" worker active.`
+        `[QUEUE] Redis connected (${effectiveRedisUrl}) — BullMQ "${PHOTO_QUEUE_NAME}" worker active.`
       );
     });
 

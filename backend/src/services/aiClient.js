@@ -2,10 +2,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { LOCAL_PHOTOS_DIR } from '../config/cloudinary.js';
 
-const AI_SERVICE_URL = (process.env.AI_SERVICE_URL || 'http://127.0.0.1:8000').replace(
-  /\/+$/,
-  ''
-);
+const isProduction = process.env.NODE_ENV === 'production';
+const rawAiUrl = (process.env.AI_SERVICE_URL || '').trim().replace(/\/+$/, '');
+const AI_SERVICE_URL = rawAiUrl || (isProduction ? '' : 'http://127.0.0.1:8000');
 const AI_SERVICE_API_KEY = process.env.AI_SERVICE_API_KEY || '';
 const AI_TIMEOUT_MS = Number(process.env.AI_SERVICE_TIMEOUT_MS) || 45000;
 
@@ -22,6 +21,9 @@ function getHeaders(extra = {}) {
  * - For local development files (`publicId` starting with `local:`): reads bytes & sends multipart `file`.
  */
 export async function detectAndEmbedPhoto({ imageUrl, publicId }) {
+  if (!AI_SERVICE_URL) {
+    throw new Error('AI_SERVICE_URL is not configured in production.');
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
 
@@ -75,6 +77,9 @@ export async function detectAndEmbedPhoto({ imageUrl, publicId }) {
  * Calls FastAPI POST /detect-embed with a guest selfie file buffer.
  */
 export async function detectAndEmbedBuffer(buffer, { filename = 'selfie.jpg', mimetype = 'image/jpeg' } = {}) {
+  if (!AI_SERVICE_URL) {
+    throw new Error('AI_SERVICE_URL is not configured in production.');
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), AI_TIMEOUT_MS);
 
@@ -106,6 +111,13 @@ export async function detectAndEmbedBuffer(buffer, { filename = 'selfie.jpg', mi
  * Lightweight reachability check against FastAPI GET /health (3s timeout).
  */
 export async function checkAiServiceHealth() {
+  if (!AI_SERVICE_URL) {
+    return {
+      ready: false,
+      url: null,
+      error: 'AI_SERVICE_URL not configured',
+    };
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 3000);
 

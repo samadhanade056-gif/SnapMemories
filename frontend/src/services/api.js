@@ -16,7 +16,8 @@ const baseURL = rawBaseURL.replace(/\/+$/, '') || '/api';
  */
 const api = axios.create({
   baseURL,
-  timeout: 30000,
+  // 90s accommodates Render free-tier cold starts (20–60s) and large Cloudinary uploads
+  timeout: 90000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

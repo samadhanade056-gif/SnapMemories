@@ -4,7 +4,9 @@ export const FACES_COLLECTION = process.env.QDRANT_COLLECTION || 'snapmemories_f
 export const FACE_VECTOR_SIZE = 512;
 export const DEFAULT_SIMILARITY_THRESHOLD = Number(process.env.FACE_MATCH_THRESHOLD) || 0.75;
 
-const qdrantUrl = process.env.QDRANT_URL || 'http://127.0.0.1:6333';
+const isProduction = process.env.NODE_ENV === 'production';
+const rawQdrantUrl = (process.env.QDRANT_URL || '').trim();
+const qdrantUrl = rawQdrantUrl || (isProduction ? '' : 'http://127.0.0.1:6333');
 const qdrantApiKey = process.env.QDRANT_API_KEY || undefined;
 
 let client = null;
@@ -36,6 +38,10 @@ export function getQdrantClient() {
  */
 export async function ensureFacesCollection() {
   if (collectionReady) return true;
+  if (!qdrantUrl) {
+    logUnavailableOnce('QDRANT_URL is not configured in production');
+    return false;
+  }
 
   try {
     const qdrant = getQdrantClient();
