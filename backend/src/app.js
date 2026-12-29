@@ -8,7 +8,7 @@ import morgan from 'morgan';
 import { env } from './config/env.js';
 import { isCloudinaryConfigured } from './config/cloudinary.js';
 import { apiRateLimiter } from './middleware/rateLimiter.js';
-import { errorHandler, notFoundHandler } from './middleware/errorHandler.js';
+import { ApiError, errorHandler, notFoundHandler } from './middleware/errorHandler.js';
 import { sanitizeInputs } from './middleware/sanitize.js';
 import authRoutes from './routes/auth.routes.js';
 import dashboardRoutes from './routes/dashboard.routes.js';
@@ -47,7 +47,7 @@ app.use(
       if (!origin || env.clientOrigins.includes(origin)) {
         return callback(null, true);
       }
-      return callback(new Error(`Origin ${origin} is not allowed by CORS`));
+      return callback(new ApiError(403, `Origin ${origin} is not allowed by CORS`));
     },
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],

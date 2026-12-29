@@ -66,10 +66,11 @@ export function errorHandler(err, _req, res, _next) {
         : 'Invalid authentication token.';
   }
 
-  if (statusCode >= 500 && !env.isProduction) {
-    console.error('[ERROR]', err);
-  } else if (statusCode >= 500) {
-    message = 'Internal server error';
+  if (statusCode >= 500) {
+    console.error('[ERROR]', err?.stack || err);
+    if (env.isProduction) {
+      message = 'Internal server error';
+    }
   }
 
   return res.status(statusCode).json({
