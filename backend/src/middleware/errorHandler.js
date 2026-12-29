@@ -68,7 +68,7 @@ export function errorHandler(err, _req, res, _next) {
 
   if (statusCode >= 500) {
     console.error('[ERROR]', err?.stack || err);
-    if (env.isProduction) {
+    if (env.isProduction && !err.isOperational) {
       message = 'Internal server error';
     }
   }

@@ -29,10 +29,11 @@ function parseCloudinaryUrl(rawUrl = '') {
   }
 }
 
-const urlConfig = parseCloudinaryUrl(process.env.CLOUDINARY_URL || '');
-const cloudName = (process.env.CLOUDINARY_CLOUD_NAME || urlConfig.cloudName || '').trim();
-const apiKey = (process.env.CLOUDINARY_API_KEY || urlConfig.apiKey || '').trim();
-const apiSecret = (process.env.CLOUDINARY_API_SECRET || urlConfig.apiSecret || '').trim();
+const stripQuotes = (v = '') => v.trim().replace(/^["']|["']$/g, '');
+const urlConfig = parseCloudinaryUrl(stripQuotes(process.env.CLOUDINARY_URL || ''));
+const cloudName = stripQuotes(process.env.CLOUDINARY_CLOUD_NAME || urlConfig.cloudName || '');
+const apiKey = stripQuotes(process.env.CLOUDINARY_API_KEY || urlConfig.apiKey || '');
+const apiSecret = stripQuotes(process.env.CLOUDINARY_API_SECRET || urlConfig.apiSecret || '');
 const deliveryType =
   (process.env.CLOUDINARY_DELIVERY_TYPE || 'authenticated').trim() === 'upload'
     ? 'upload'
@@ -91,7 +92,19 @@ export async function uploadPhotoBuffer(buffer, { eventId, mimetype, originalNam
       const uploadStream = cloudinary.uploader.upload_stream(
         uploadOptions,
         (error, result) => {
-          if (error) return reject(error);
+          if (error) {
+            const msg = String(error.message || 'Cloudinary upload failed');
+            if (/invalid signature/i.test(msg)) {
+              const wrapped = new Error(
+                'Cloudinary rejected the upload signature — verify CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET on the server.'
+              );
+              wrapped.statusCode = 502;
+              wrapped.isOperational = true;
+              return reject(wrapped);
+            }
+            error.statusCode = error.statusCode || error.http_code || 502;
+            return reject(error);
+          }
 
           const thumbnailUrl =
             result.eager?.[0]?.secure_url ||
@@ -178,7 +191,19 @@ export async function uploadCoverBuffer(buffer, { originalName = 'cover.jpg' } =
         transformation: [{ width: 1920, crop: 'limit' }],
       },
       (error, result) => {
-        if (error) return reject(error);
+        if (error) {
+          const msg = String(error.message || 'Cloudinary cover upload failed');
+          if (/invalid signature/i.test(msg)) {
+            const wrapped = new Error(
+              'Cloudinary rejected the upload signature — verify CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, and CLOUDINARY_API_SECRET on the server.'
+            );
+            wrapped.statusCode = 502;
+            wrapped.isOperational = true;
+            return reject(wrapped);
+          }
+          error.statusCode = error.statusCode || error.http_code || 502;
+          return reject(error);
+        }
         return resolve({
           url: result.secure_url,
           publicId: result.public_id,
