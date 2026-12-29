@@ -93,6 +93,7 @@ export const createEvent = asyncHandler(async (req, res) => {
       allowDownload: settings?.allowDownload ?? true,
       requireGuestName: settings?.requireGuestName ?? false,
       faceSearchEnabled: settings?.faceSearchEnabled ?? true,
+      liveMode: settings?.liveMode ?? true,
       expiryDate: settings?.expiryDate ?? null,
       albumQuota: settings?.albumQuota ?? 0,
     },
@@ -220,6 +221,7 @@ export const updateEvent = asyncHandler(async (req, res) => {
         settings.requireGuestName ?? event.settings?.requireGuestName ?? false,
       faceSearchEnabled:
         settings.faceSearchEnabled ?? event.settings?.faceSearchEnabled ?? true,
+      liveMode: settings.liveMode ?? event.settings?.liveMode ?? true,
       expiryDate:
         settings.expiryDate !== undefined
           ? settings.expiryDate
@@ -291,7 +293,9 @@ export const duplicateEvent = asyncHandler(async (req, res) => {
       allowDownload: original.settings?.allowDownload ?? true,
       requireGuestName: original.settings?.requireGuestName ?? false,
       faceSearchEnabled: original.settings?.faceSearchEnabled ?? true,
+      liveMode: original.settings?.liveMode ?? true,
       expiryDate: original.settings?.expiryDate ?? null,
+      albumQuota: original.settings?.albumQuota ?? 0,
     },
   });
 

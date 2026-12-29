@@ -131,7 +131,8 @@ export async function ingestPhoto(file, eventId, source = 'web', uploaderInfo = 
       cleanBuffer = await pipeline.webp({ quality: 88 }).toBuffer();
       cleanMime = 'image/webp';
     } else {
-      cleanBuffer = await pipeline.jpeg({ quality: 90, mozjpeg: true }).toBuffer();
+      // Standard libjpeg-turbo encoding (much faster & lower RAM on cloud free tiers than mozjpeg)
+      cleanBuffer = await pipeline.jpeg({ quality: 88 }).toBuffer();
       cleanMime = 'image/jpeg';
     }
   } catch (err) {

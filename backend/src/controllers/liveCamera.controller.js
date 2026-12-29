@@ -5,8 +5,7 @@ import { UploadToken } from '../models/UploadToken.js';
 import { FtpCredential } from '../models/FtpCredential.js';
 import { getSignedPhotoUrls } from '../config/cloudinary.js';
 import { emitPhotoApproved } from '../config/socket.js';
-import { enqueuePhotoProcessing, isQueueReady } from '../queues/photoQueue.js';
-import { processPhotoJob } from '../../jobs/photoProcessor.js';
+import { enqueuePhotoProcessing } from '../queues/photoQueue.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 
 function assertObjectId(id, label = 'ID') {
@@ -277,11 +276,7 @@ export const retryLivePhoto = asyncHandler(async (req, res) => {
     imageUrl: photo.imageUrl,
   };
 
-  if (isQueueReady()) {
-    await enqueuePhotoProcessing(payload);
-  } else {
-    setImmediate(() => processPhotoJob(payload).catch(() => {}));
-  }
+  await enqueuePhotoProcessing(payload);
 
   return res.status(202).json({
     success: true,

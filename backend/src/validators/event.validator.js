@@ -7,6 +7,7 @@ const settingsSchema = z
     allowDownload: z.boolean().optional(),
     requireGuestName: z.boolean().optional(),
     faceSearchEnabled: z.boolean().optional(),
+    liveMode: z.boolean().optional(),
     expiryDate: z
       .union([z.string().trim(), z.null()])
       .optional()

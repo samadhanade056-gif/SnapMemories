@@ -54,9 +54,20 @@ export const processEventAi = asyncHandler(async (req, res) => {
     ]);
 
     const offline = [];
-    if (!aiHealth.ready) offline.push(`FastAPI AI service (${aiHealth.url})`);
+    if (!aiHealth.ready) {
+      offline.push(
+        aiHealth.url
+          ? `FastAPI AI service (${aiHealth.url})`
+          : 'FastAPI AI service (not configured in production)'
+      );
+    }
     if (!qdrantReady) {
-      offline.push(`Qdrant vector DB (${process.env.QDRANT_URL || 'http://127.0.0.1:6333'})`);
+      const qdrantLabel = process.env.QDRANT_URL
+        ? process.env.QDRANT_URL
+        : process.env.NODE_ENV === 'production'
+          ? 'not configured in production'
+          : 'http://127.0.0.1:6333';
+      offline.push(`Qdrant vector DB (${qdrantLabel})`);
     }
 
     if (offline.length > 0) {
@@ -226,7 +237,9 @@ export const getAiServiceHealth = asyncHandler(async (_req, res) => {
       aiServiceReady: aiHealth.ready,
       aiService: aiHealth,
       qdrantReady,
-      qdrantUrl: process.env.QDRANT_URL || 'http://127.0.0.1:6333',
+      qdrantUrl:
+        process.env.QDRANT_URL ||
+        (process.env.NODE_ENV === 'production' ? null : 'http://127.0.0.1:6333'),
       queueReady: isQueueReady(),
       allProcessingReady: aiHealth.ready && qdrantReady,
     },
