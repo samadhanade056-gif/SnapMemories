@@ -217,7 +217,8 @@ export async function ingestPhoto(file, eventId, source = 'web', uploaderInfo = 
     queueJob,
   };
 
-  // Emit real-time Socket.IO events (only publish to guests if Live Mode / approved)
+  // Emit real-time Socket.IO events (never broadcast photo URLs to guests in Private "Only You" albums)
+  const isPrivateOnlyYou = Boolean(event.settings?.privateOnlyYou);
   emitPhotoUploaded(
     event._id,
     {
@@ -229,7 +230,7 @@ export async function ingestPhoto(file, eventId, source = 'web', uploaderInfo = 
       reviewStatus,
       uploadedAt: photo.uploadedAt,
     },
-    { broadcastGuest: reviewStatus === 'approved' }
+    { broadcastGuest: reviewStatus === 'approved' && !isPrivateOnlyYou }
   );
   broadcastEventAiProgress(event._id);
 

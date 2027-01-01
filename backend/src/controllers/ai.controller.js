@@ -282,7 +282,7 @@ export const guestSelfieSearch = asyncHandler(async (req, res) => {
   if (event.settings?.expiryDate && new Date(event.settings.expiryDate).getTime() < Date.now()) {
     throw new ApiError(410, 'This gallery link has expired.');
   }
-  if (event.settings?.faceSearchEnabled === false) {
+  if (event.settings?.faceSearchEnabled === false && !event.settings?.privateOnlyYou) {
     throw new ApiError(403, 'AI selfie search is disabled for this wedding gallery.');
   }
 

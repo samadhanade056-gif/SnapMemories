@@ -97,7 +97,8 @@ export function GuestLandingPage() {
 
   const needsName = Boolean(event?.settings?.requireGuestName && !guestName && !isDemo);
   const allowDownload = event?.settings?.allowDownload ?? true;
-  const faceSearchEnabled = event?.settings?.faceSearchEnabled ?? true;
+  const privateOnlyYou = Boolean(event?.settings?.privateOnlyYou);
+  const faceSearchEnabled = privateOnlyYou || (event?.settings?.faceSearchEnabled ?? true);
   const albumQuota = Number(event?.settings?.albumQuota) || 0;
 
   useEffect(() => {
@@ -163,6 +164,12 @@ export function GuestLandingPage() {
 
   const fetchPhotos = useCallback(
     async (pageNum = 1, append = false) => {
+      if (privateOnlyYou) {
+        setPhotos([]);
+        setHasNextPage(false);
+        setLoadingPhotos(false);
+        return;
+      }
       if (isDemo || !event) {
         setPhotos(DEMO_PHOTOS);
         setLoadingPhotos(false);
@@ -184,7 +191,7 @@ export function GuestLandingPage() {
         setLoadingPhotos(false);
       }
     },
-    [isDemo, event, qrToken]
+    [isDemo, event, qrToken, privateOnlyYou]
   );
 
   useEffect(() => {
@@ -198,6 +205,7 @@ export function GuestLandingPage() {
     const socket = createGuestSocket(qrToken);
 
     socket.on('photo:uploaded', (payload) => {
+      if (privateOnlyYou) return;
       const incoming = payload?.photo;
       if (incoming?.id) {
         setPhotos((prev) =>
@@ -268,7 +276,7 @@ export function GuestLandingPage() {
       clearTimeout(newToastTimerRef.current);
       socket.disconnect();
     };
-  }, [isDemo, event, qrToken, fetchPhotos]);
+  }, [isDemo, event, qrToken, fetchPhotos, privateOnlyYou]);
 
   // Lightbox keyboard navigation
   useEffect(() => {
@@ -349,9 +357,16 @@ export function GuestLandingPage() {
               <Badge variant="gold" size="sm" icon={Sparkles}>
                 Welcome {guestName ? `, ${guestName}` : 'Guest'}
               </Badge>
-              <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium backdrop-blur-sm">
-                {(event.totalPhotos || photos.length).toLocaleString()} photos
-              </span>
+              {privateOnlyYou ? (
+                <span className="inline-flex items-center gap-1 rounded-full border border-gold/40 bg-charcoal/65 px-3 py-1 text-[11px] font-medium text-gold-light backdrop-blur-sm">
+                  <Lock className="h-3 w-3" />
+                  Private Album · Only Your Photos
+                </span>
+              ) : (
+                <span className="rounded-full bg-white/15 px-3 py-1 text-[11px] font-medium backdrop-blur-sm">
+                  {(event.totalPhotos || photos.length).toLocaleString()} photos
+                </span>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -374,12 +389,12 @@ export function GuestLandingPage() {
               </p>
             </div>
 
-            {/* Two Big Mobile-First CTAs */}
+            {/* Primary Mobile-First CTAs */}
             <div className="mx-auto flex max-w-md flex-col gap-3 pt-1 sm:flex-row">
               {faceSearchEnabled ? (
                 <Link to={`/g/${qrToken}/search`} className="flex-1">
                   <Button size="lg" fullWidth leftIcon={ScanFace}>
-                    Find My Photos (Selfie)
+                    {privateOnlyYou ? 'Unlock My Photos (Selfie)' : 'Find My Photos (Selfie)'}
                   </Button>
                 </Link>
               ) : (
@@ -388,23 +403,54 @@ export function GuestLandingPage() {
                 </Button>
               )}
 
-              <Button
-                variant="outline"
-                size="lg"
-                fullWidth
-                leftIcon={Images}
-                onClick={scrollToGallery}
-                className="flex-1 border-ivory/40 bg-white/12 text-ivory backdrop-blur-md hover:border-ivory hover:bg-white/22"
-              >
-                View All Photos
-              </Button>
+              {!privateOnlyYou && (
+                <Button
+                  variant="outline"
+                  size="lg"
+                  fullWidth
+                  leftIcon={Images}
+                  onClick={scrollToGallery}
+                  className="flex-1 border-ivory/40 bg-white/12 text-ivory backdrop-blur-md hover:border-ivory hover:bg-white/22"
+                >
+                  View All Photos
+                </Button>
+              )}
             </div>
+            {privateOnlyYou && (
+              <p className="mx-auto max-w-sm text-[11px] leading-relaxed text-ivory/75">
+                Privacy protection is ON — only photos you appear in will be unlocked.
+                No other guest photos are shown.
+              </p>
+            )}
           </motion.div>
         </div>
       </section>
 
-      {/* Masonry Gallery Section */}
-      <section id="guest-gallery" className="space-y-5 px-4 sm:px-6">
+      {/* Private Album Gate OR Public Masonry Gallery */}
+      {privateOnlyYou ? (
+        <section className="px-4 sm:px-6">
+          <div className="mx-auto max-w-lg rounded-3xl border border-gold/30 bg-cream p-8 text-center shadow-soft space-y-4">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-subtle text-gold">
+              <Lock className="h-7 w-7" />
+            </div>
+            <h2 className="font-serif text-2xl font-semibold text-charcoal sm:text-3xl">
+              This Album Is Private
+            </h2>
+            <p className="text-sm leading-relaxed text-muted">
+              To protect every guest&apos;s privacy, the full wedding gallery is hidden.
+              Scan a quick selfie to see <strong className="text-charcoal">only the photos you appear in</strong>.
+            </p>
+            <div className="pt-2">
+              <Link to={`/g/${qrToken}/search`}>
+                <Button size="lg" leftIcon={ScanFace}>
+                  Scan Selfie to View My Photos
+                </Button>
+              </Link>
+            </div>
+          </div>
+        </section>
+      ) : (
+        <section id="guest-gallery" className="space-y-5 px-4 sm:px-6">
         <div className="flex items-end justify-between gap-3">
           <div>
             <h2 className="font-serif text-2xl font-semibold text-charcoal sm:text-3xl">
@@ -511,6 +557,7 @@ export function GuestLandingPage() {
           </div>
         )}
       </section>
+      )}
 
       {/* Full-Screen Guest Lightbox */}
       {typeof document !== 'undefined' &&

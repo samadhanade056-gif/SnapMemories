@@ -91,7 +91,10 @@ export function EventFormWizard({
     settings: {
       allowDownload: initialEvent?.settings?.allowDownload ?? true,
       requireGuestName: initialEvent?.settings?.requireGuestName ?? false,
-      faceSearchEnabled: initialEvent?.settings?.faceSearchEnabled ?? true,
+      privateOnlyYou: initialEvent?.settings?.privateOnlyYou ?? false,
+      faceSearchEnabled: initialEvent?.settings?.privateOnlyYou
+        ? true
+        : (initialEvent?.settings?.faceSearchEnabled ?? true),
       expiryDate: toDateInputValue(initialEvent?.settings?.expiryDate) || '',
       albumQuota: initialEvent?.settings?.albumQuota ?? 0,
     },
@@ -108,7 +111,10 @@ export function EventFormWizard({
       settings: {
         allowDownload: initialEvent.settings?.allowDownload ?? true,
         requireGuestName: initialEvent.settings?.requireGuestName ?? false,
-        faceSearchEnabled: initialEvent.settings?.faceSearchEnabled ?? true,
+        privateOnlyYou: initialEvent.settings?.privateOnlyYou ?? false,
+        faceSearchEnabled: initialEvent.settings?.privateOnlyYou
+          ? true
+          : (initialEvent.settings?.faceSearchEnabled ?? true),
         expiryDate: toDateInputValue(initialEvent.settings?.expiryDate) || '',
         albumQuota: initialEvent.settings?.albumQuota ?? 0,
       },
@@ -444,15 +450,36 @@ export function EventFormWizard({
               className="space-y-3"
             >
               <ToggleRow
-                title="AI Face Search Enabled"
-                description="Allow wedding guests to upload a selfie to privately discover matching photos."
-                checked={form.settings.faceSearchEnabled}
+                title="Private Album (Only Your Photos)"
+                description="Hide the full wedding gallery so guests only see photos containing their own face after a selfie scan (auto-enables AI face search)."
+                checked={form.settings.privateOnlyYou}
                 onChange={(val) =>
                   setForm((prev) => ({
                     ...prev,
-                    settings: { ...prev.settings, faceSearchEnabled: val },
+                    settings: {
+                      ...prev.settings,
+                      privateOnlyYou: val,
+                      ...(val ? { faceSearchEnabled: true } : {}),
+                    },
                   }))
                 }
+              />
+
+              <ToggleRow
+                title="AI Face Search Enabled"
+                description={
+                  form.settings.privateOnlyYou
+                    ? 'Required while Private Album (Only Your Photos) is active.'
+                    : 'Allow wedding guests to upload a selfie to privately discover matching photos.'
+                }
+                checked={form.settings.privateOnlyYou || form.settings.faceSearchEnabled}
+                onChange={(val) => {
+                  if (form.settings.privateOnlyYou && !val) return;
+                  setForm((prev) => ({
+                    ...prev,
+                    settings: { ...prev.settings, faceSearchEnabled: val },
+                  }));
+                }}
               />
 
               <ToggleRow

@@ -54,7 +54,10 @@ export const getGuestEventInfo = asyncHandler(async (req, res) => {
       settings: {
         allowDownload: event.settings?.allowDownload ?? true,
         requireGuestName: event.settings?.requireGuestName ?? false,
-        faceSearchEnabled: event.settings?.faceSearchEnabled ?? true,
+        faceSearchEnabled: event.settings?.privateOnlyYou
+          ? true
+          : (event.settings?.faceSearchEnabled ?? true),
+        privateOnlyYou: Boolean(event.settings?.privateOnlyYou),
         expiryDate: event.settings?.expiryDate ?? null,
         albumQuota: event.settings?.albumQuota ?? 0,
       },
@@ -69,6 +72,13 @@ export const getGuestEventInfo = asyncHandler(async (req, res) => {
  */
 export const getGuestEventPhotos = asyncHandler(async (req, res) => {
   const event = await resolveAccessibleGuestEvent(req.params.qrToken);
+
+  if (event.settings?.privateOnlyYou) {
+    throw new ApiError(
+      403,
+      'This is a private album. Scan your selfie to view only the photos you appear in.'
+    );
+  }
 
   const page = Math.max(1, Number(req.query.page) || 1);
   const limit = Math.min(48, Math.max(1, Number(req.query.limit) || 24));

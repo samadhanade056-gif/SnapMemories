@@ -142,8 +142,12 @@ export function GuestLayout() {
     [favoriteIds, favStorageKey, isDemo, event?.id, qrToken]
   );
 
+  const privateOnlyYou = Boolean(event?.settings?.privateOnlyYou);
+
   const guestTabs = [
-    { label: 'Gallery', to: `${basePath}`, icon: Images, end: true },
+    ...(!privateOnlyYou
+      ? [{ label: 'Gallery', to: `${basePath}`, icon: Images, end: true }]
+      : []),
     { label: 'Find Me', to: `${basePath}/search`, icon: ScanFace, highlight: true },
     {
       label: favoriteIds.length > 0 ? `Saved (${favoriteIds.length})` : 'Saved',

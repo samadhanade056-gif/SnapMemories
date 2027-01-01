@@ -164,10 +164,19 @@ export function emitUploadTokenConnected(eventId, payload) {
   studioNamespace?.to(`event:${id}`).emit('upload:token-connected', payload);
 }
 
-export function emitPhotoProcessed(eventId, payload) {
+export function emitPhotoProcessed(eventId, payload, { includeUrlsForGuests = true } = {}) {
   const id = String(eventId);
   studioNamespace?.to(`event:${id}`).emit('photo:processed', payload);
-  guestNamespace?.to(`guest:${id}`).emit('photo:processed', payload);
+  if (includeUrlsForGuests) {
+    guestNamespace?.to(`guest:${id}`).emit('photo:processed', payload);
+  } else {
+    // Strip photo URLs when broadcasting index completion to Private "Only You" albums
+    guestNamespace?.to(`guest:${id}`).emit('photo:processed', {
+      eventId: payload?.eventId,
+      aiStatus: payload?.aiStatus,
+      privateOnlyYou: true,
+    });
+  }
 }
 
 export function emitAiProgress(eventId, progress) {

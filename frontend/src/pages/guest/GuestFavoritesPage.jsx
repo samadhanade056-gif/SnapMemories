@@ -10,10 +10,23 @@ export function GuestFavoritesPage() {
   const [loading, setLoading] = useState(true);
 
   const allowDownload = event?.settings?.allowDownload ?? true;
+  const privateOnlyYou = Boolean(event?.settings?.privateOnlyYou);
 
   useEffect(() => {
     if (isDemo || !event) {
       setPhotos([]);
+      setLoading(false);
+      return;
+    }
+    if (privateOnlyYou) {
+      try {
+        const cached = JSON.parse(
+          sessionStorage.getItem(`snapmemories_matched_photos_${qrToken}`) || '[]'
+        );
+        setPhotos(cached.filter((p) => favoriteIds.includes(p.id)));
+      } catch {
+        setPhotos([]);
+      }
       setLoading(false);
       return;
     }
@@ -39,7 +52,7 @@ export function GuestFavoritesPage() {
     return () => {
       active = false;
     };
-  }, [qrToken, event, isDemo, favoriteIds]);
+  }, [qrToken, event, isDemo, favoriteIds, privateOnlyYou]);
 
   return (
     <div className="space-y-6 px-4 py-6 sm:px-6">
@@ -59,12 +72,16 @@ export function GuestFavoritesPage() {
         <EmptyState
           icon={Heart}
           title="No favorites saved yet"
-          description="Tap the heart icon on any wedding photo to bookmark it here for quick downloading."
+          description={
+            privateOnlyYou
+              ? 'Scan your selfie first and tap the heart on any of your matched photos to bookmark them here.'
+              : 'Tap the heart icon on any wedding photo to bookmark it here for quick downloading.'
+          }
           compact
         >
-          <Link to={`/g/${qrToken}`}>
+          <Link to={privateOnlyYou ? `/g/${qrToken}/search` : `/g/${qrToken}`}>
             <Button variant="outline" size="sm" leftIcon={Images}>
-              Browse Gallery
+              {privateOnlyYou ? 'Find My Photos' : 'Browse Gallery'}
             </Button>
           </Link>
         </EmptyState>

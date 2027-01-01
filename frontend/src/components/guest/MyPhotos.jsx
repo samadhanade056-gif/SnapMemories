@@ -23,6 +23,7 @@ export function MyPhotos({
   qrToken,
   results = [],
   allowDownload = true,
+  privateOnlyYou = false,
   deletionToken = '',
   favoriteIds = [],
   onToggleFavorite,
@@ -128,11 +129,13 @@ const MIN_MATCH_PERCENT = 75;
           <Button variant="outline" size="sm" leftIcon={RefreshCw} onClick={onTryAgain}>
             New Selfie
           </Button>
-          <Link to={`/g/${qrToken}`}>
-            <Button variant="ghost" size="sm" leftIcon={Images}>
-              Browse all photos instead
-            </Button>
-          </Link>
+          {!privateOnlyYou && (
+            <Link to={`/g/${qrToken}`}>
+              <Button variant="ghost" size="sm" leftIcon={Images}>
+                Browse all photos instead
+              </Button>
+            </Link>
+          )}
         </div>
       </Card>
 
@@ -141,16 +144,22 @@ const MIN_MATCH_PERCENT = 75;
         <EmptyState
           icon={Images}
           title="No matching photos found yet"
-          description="Try a brighter, straight-on solo selfie — or browse all wedding photos while the photographer finishes uploading."
+          description={
+            privateOnlyYou
+              ? 'This private album only shows photos you appear in (75%+ match). Try a brighter, straight-on solo selfie.'
+              : 'Try a brighter, straight-on solo selfie — or browse all wedding photos while the photographer finishes uploading.'
+          }
           actionLabel="Try Another Selfie"
           onAction={onTryAgain}
           compact
         >
-          <Link to={`/g/${qrToken}`}>
-            <Button variant="outline" size="sm" leftIcon={Images}>
-              Browse all photos instead
-            </Button>
-          </Link>
+          {!privateOnlyYou && (
+            <Link to={`/g/${qrToken}`}>
+              <Button variant="outline" size="sm" leftIcon={Images}>
+                Browse all photos instead
+              </Button>
+            </Link>
+          )}
         </EmptyState>
       ) : (
         <div className="columns-2 gap-3 space-y-3 sm:columns-3 sm:gap-4 sm:space-y-4">

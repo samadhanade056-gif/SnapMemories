@@ -92,7 +92,9 @@ export const createEvent = asyncHandler(async (req, res) => {
     settings: {
       allowDownload: settings?.allowDownload ?? true,
       requireGuestName: settings?.requireGuestName ?? false,
-      faceSearchEnabled: settings?.faceSearchEnabled ?? true,
+      privateOnlyYou: settings?.privateOnlyYou ?? false,
+      // Private "Only You" albums require AI face search so guests can unlock their own photos
+      faceSearchEnabled: settings?.privateOnlyYou ? true : (settings?.faceSearchEnabled ?? true),
       liveMode: settings?.liveMode ?? true,
       expiryDate: settings?.expiryDate ?? null,
       albumQuota: settings?.albumQuota ?? 0,
@@ -215,12 +217,16 @@ export const updateEvent = asyncHandler(async (req, res) => {
   if (status !== undefined) event.status = status;
 
   if (settings) {
+    const nextPrivateOnlyYou =
+      settings.privateOnlyYou ?? event.settings?.privateOnlyYou ?? false;
     event.settings = {
       allowDownload: settings.allowDownload ?? event.settings?.allowDownload ?? true,
       requireGuestName:
         settings.requireGuestName ?? event.settings?.requireGuestName ?? false,
-      faceSearchEnabled:
-        settings.faceSearchEnabled ?? event.settings?.faceSearchEnabled ?? true,
+      privateOnlyYou: nextPrivateOnlyYou,
+      faceSearchEnabled: nextPrivateOnlyYou
+        ? true
+        : (settings.faceSearchEnabled ?? event.settings?.faceSearchEnabled ?? true),
       liveMode: settings.liveMode ?? event.settings?.liveMode ?? true,
       expiryDate:
         settings.expiryDate !== undefined
@@ -292,7 +298,10 @@ export const duplicateEvent = asyncHandler(async (req, res) => {
     settings: {
       allowDownload: original.settings?.allowDownload ?? true,
       requireGuestName: original.settings?.requireGuestName ?? false,
-      faceSearchEnabled: original.settings?.faceSearchEnabled ?? true,
+      privateOnlyYou: original.settings?.privateOnlyYou ?? false,
+      faceSearchEnabled: original.settings?.privateOnlyYou
+        ? true
+        : (original.settings?.faceSearchEnabled ?? true),
       liveMode: original.settings?.liveMode ?? true,
       expiryDate: original.settings?.expiryDate ?? null,
       albumQuota: original.settings?.albumQuota ?? 0,

@@ -140,15 +140,22 @@ export async function processPhotoJob(payload) {
 
     await syncEventAiStats(photo.eventId);
 
+    const eventDoc = await Event.findById(photo.eventId).select('settings.privateOnlyYou').lean();
+    const isPrivateOnlyYou = Boolean(eventDoc?.settings?.privateOnlyYou);
+
     const signed = getSignedPhotoUrls(photo);
-    emitPhotoProcessed(photo.eventId, {
-      eventId: photo.eventId.toString(),
-      photoId: photo._id.toString(),
-      aiStatus: 'completed',
-      totalFaces: faceDocs.length,
-      thumbnailUrl: signed.thumbnailUrl,
-      imageUrl: signed.imageUrl,
-    });
+    emitPhotoProcessed(
+      photo.eventId,
+      {
+        eventId: photo.eventId.toString(),
+        photoId: photo._id.toString(),
+        aiStatus: 'completed',
+        totalFaces: faceDocs.length,
+        thumbnailUrl: signed.thumbnailUrl,
+        imageUrl: signed.imageUrl,
+      },
+      { includeUrlsForGuests: !isPrivateOnlyYou }
+    );
     broadcastEventAiProgress(photo.eventId);
 
     return {

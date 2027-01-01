@@ -299,6 +299,12 @@ export function EventDetailPage() {
             </CardHeader>
             <CardContent className="space-y-2.5 text-sm">
               <div className="flex items-center justify-between">
+                <span className="text-muted">Private Album (Only You)</span>
+                <Badge variant={event.settings?.privateOnlyYou ? 'gold' : 'outline'} size="sm">
+                  {event.settings?.privateOnlyYou ? 'Private' : 'Public Gallery'}
+                </Badge>
+              </div>
+              <div className="flex items-center justify-between">
                 <span className="text-muted">AI Face Search</span>
                 <Badge variant={event.settings?.faceSearchEnabled ? 'success' : 'outline'} size="sm">
                   {event.settings?.faceSearchEnabled ? 'Enabled' : 'Disabled'}

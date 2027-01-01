@@ -84,6 +84,7 @@ export function SelfieSearch() {
   const streamRef = useRef(null);
   const fileInputRef = useRef(null);
 
+  const privateOnlyYou = Boolean(event?.settings?.privateOnlyYou);
   const [step, setStep] = useState(1); // 1: consent, 2: capture, 3: scanning, 4: results
   const [consentChecked, setConsentChecked] = useState(false);
 
@@ -240,6 +241,10 @@ export function SelfieSearch() {
       setAllowDownload(data.event?.allowDownload ?? event?.settings?.allowDownload ?? true);
       try {
         sessionStorage.setItem(
+          `snapmemories_matched_photos_${qrToken}`,
+          JSON.stringify(data.results || [])
+        );
+        sessionStorage.setItem(
           `snapmemories_selfie_session_${qrToken}`,
           JSON.stringify({
             deletionToken: data.deletionToken || '',
@@ -272,6 +277,7 @@ export function SelfieSearch() {
   const handleDataDeleted = () => {
     try {
       sessionStorage.removeItem(`snapmemories_selfie_session_${qrToken}`);
+      sessionStorage.removeItem(`snapmemories_matched_photos_${qrToken}`);
     } catch {
       // Ignore
     }
@@ -296,7 +302,7 @@ export function SelfieSearch() {
     );
   }
 
-  if (event?.settings?.faceSearchEnabled === false) {
+  if (event?.settings?.faceSearchEnabled === false && !privateOnlyYou) {
     return (
       <div className="px-4 py-12">
         <EmptyState
@@ -406,9 +412,9 @@ export function SelfieSearch() {
                   className="mt-0.5 h-4.5 w-4.5 rounded border-border-strong accent-gold"
                 />
                 <span className="text-xs leading-relaxed text-charcoal/90 sm:text-sm">
-                  I agree to the one-time use of my selfie solely to find my photos in this
-                  event gallery. I understand I can browse all photos instead without using face
-                  search.
+                  {privateOnlyYou
+                    ? 'I agree to the one-time use of my selfie solely to unlock only the photos I appear in. No other guest photos are shown.'
+                    : 'I agree to the one-time use of my selfie solely to find my photos in this event gallery. I understand I can browse all photos instead without using face search.'}
                 </span>
               </label>
 
@@ -422,11 +428,13 @@ export function SelfieSearch() {
                 >
                   I Agree &amp; Continue
                 </Button>
-                <Link to={`/g/${qrToken}`} className="sm:w-auto">
-                  <Button variant="outline" size="lg" fullWidth>
-                    Browse All Instead
-                  </Button>
-                </Link>
+                {!privateOnlyYou && (
+                  <Link to={`/g/${qrToken}`} className="sm:w-auto">
+                    <Button variant="outline" size="lg" fullWidth>
+                      Browse All Instead
+                    </Button>
+                  </Link>
+                )}
               </div>
             </Card>
           </motion.div>
@@ -640,6 +648,7 @@ export function SelfieSearch() {
               qrToken={qrToken}
               results={results}
               allowDownload={allowDownload}
+              privateOnlyYou={privateOnlyYou}
               deletionToken={deletionToken}
               favoriteIds={favoriteIds}
               onToggleFavorite={toggleFavorite}
