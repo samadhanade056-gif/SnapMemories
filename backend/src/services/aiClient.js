@@ -6,7 +6,8 @@ const isProduction = process.env.NODE_ENV === 'production';
 const rawAiUrl = (process.env.AI_SERVICE_URL || '').trim().replace(/\/+$/, '');
 const AI_SERVICE_URL = rawAiUrl || (isProduction ? '' : 'http://127.0.0.1:8000');
 const AI_SERVICE_API_KEY = process.env.AI_SERVICE_API_KEY || '';
-const AI_TIMEOUT_MS = Number(process.env.AI_SERVICE_TIMEOUT_MS) || 45000;
+const AI_TIMEOUT_MS = Number(process.env.AI_SERVICE_TIMEOUT_MS) || 90000;
+const AI_HEALTH_TIMEOUT_MS = Number(process.env.AI_HEALTH_TIMEOUT_MS) || 15000;
 
 function getHeaders(extra = {}) {
   return {
@@ -108,7 +109,7 @@ export async function detectAndEmbedBuffer(buffer, { filename = 'selfie.jpg', mi
 }
 
 /**
- * Lightweight reachability check against FastAPI GET /health (3s timeout).
+ * Lightweight reachability check against FastAPI GET /health (15s timeout to tolerate cold starts).
  */
 export async function checkAiServiceHealth() {
   if (!AI_SERVICE_URL) {
@@ -119,7 +120,7 @@ export async function checkAiServiceHealth() {
     };
   }
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 3000);
+  const timeout = setTimeout(() => controller.abort(), AI_HEALTH_TIMEOUT_MS);
 
   try {
     const response = await fetch(`${AI_SERVICE_URL}/health`, {
@@ -147,9 +148,25 @@ export async function checkAiServiceHealth() {
     return {
       ready: false,
       url: AI_SERVICE_URL,
-      error: err.name === 'AbortError' ? 'Timed out (3s)' : err.message || 'Unreachable',
+      error:
+        err.name === 'AbortError'
+          ? `Timed out (${Math.round(AI_HEALTH_TIMEOUT_MS / 1000)}s)`
+          : err.message || 'Unreachable',
     };
   } finally {
     clearTimeout(timeout);
   }
+}
+
+/**
+ * Non-blocking warm-up ping fired when a guest opens an event gallery so the
+ * free-tier AI service is already awake by the time they snap a selfie.
+ */
+let lastWarmAt = 0;
+export function warmAiService() {
+  if (!AI_SERVICE_URL) return;
+  const now = Date.now();
+  if (now - lastWarmAt < 60_000) return; // debounce to at most once per minute
+  lastWarmAt = now;
+  fetch(`${AI_SERVICE_URL}/health`, { method: 'GET' }).catch(() => {});
 }

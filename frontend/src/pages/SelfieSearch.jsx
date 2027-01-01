@@ -232,6 +232,7 @@ export function SelfieSearch() {
 
     try {
       const { data } = await api.post('/ai/search', formData, {
+        timeout: 120000, // allow free-tier AI service cold start (up to ~70s) + matching
         skipErrorToast: true,
         skipAuthRedirect: true,
       });

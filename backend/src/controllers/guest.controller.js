@@ -2,6 +2,7 @@ import mongoose from 'mongoose';
 import { Event } from '../models/Event.js';
 import { Photo } from '../models/Photo.js';
 import { getSignedPhotoUrls } from '../config/cloudinary.js';
+import { warmAiService } from '../services/aiClient.js';
 import { ApiError, asyncHandler } from '../middleware/errorHandler.js';
 
 /**
@@ -40,6 +41,9 @@ async function resolveAccessibleGuestEvent(qrToken) {
  */
 export const getGuestEventInfo = asyncHandler(async (req, res) => {
   const event = await resolveAccessibleGuestEvent(req.params.qrToken);
+
+  // Start waking the AI service immediately as the guest reads the welcome/consent screen
+  warmAiService();
 
   return res.status(200).json({
     success: true,
