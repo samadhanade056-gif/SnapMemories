@@ -1,0 +1,43 @@
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    FACE_MODEL_ROOT=/app/models \
+    PORT=8000
+
+# Lightweight runtime libraries only (no g++ / build-essential / insightface bloat)
+# Fits comfortably inside Render Free 512 MB RAM using OpenCV YuNet (MIT) + SFace (Apache 2.0)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libglib2.0-0 \
+    libsm6 \
+    libxext6 \
+    libxrender1 \
+    libgl1 \
+    curl \
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+WORKDIR /app
+
+COPY requirements.free.txt .
+RUN pip install --upgrade pip && pip install -r requirements.free.txt
+
+# Pre-download official OpenCV Zoo ONNX models (yunet.onnx 0.22 MB + sface.onnx 36.9 MB)
+RUN mkdir -p /app/models/opencv_zoo \
+    && curl -fsSL -L "https://github.com/opencv/opencv_zoo/raw/main/models/face_detection_yunet/face_detection_yunet_2023mar.onnx" -o /app/models/opencv_zoo/yunet.onnx \
+    && curl -fsSL -L "https://github.com/opencv/opencv_zoo/raw/main/models/face_recognition_sface/face_recognition_sface_2021dec.onnx" -o /app/models/opencv_zoo/sface.onnx
+
+COPY app ./app
+
+RUN useradd --create-home --uid 1000 --shell /bin/bash appuser \
+    && chown -R appuser:appuser /app
+
+USER appuser
+
+EXPOSE 8000
+
+HEALTHCHECK --interval=30s --timeout=10s --start-period=25s --retries=3 \
+    CMD curl -f "http://localhost:${PORT:-8000}/health" || exit 1
+
+CMD ["sh", "-c", "exec uvicorn app.main:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1"]

@@ -6,6 +6,8 @@ import { FaceConsent, generateDeletionToken } from '../models/FaceConsent.js';
 import {
   DEFAULT_SIMILARITY_THRESHOLD,
   ensureFacesCollection,
+  getVectorStoreMode,
+  isQdrantConfigured,
   searchFacesByEmbedding,
 } from '../config/qdrant.js';
 import { getSignedPhotoUrls } from '../config/cloudinary.js';
@@ -62,12 +64,10 @@ export const processEventAi = asyncHandler(async (req, res) => {
       );
     }
     if (!qdrantReady) {
-      const qdrantLabel = process.env.QDRANT_URL
+      const qdrantLabel = isQdrantConfigured()
         ? process.env.QDRANT_URL
-        : process.env.NODE_ENV === 'production'
-          ? 'not configured in production'
-          : 'http://127.0.0.1:6333';
-      offline.push(`Qdrant vector DB (${qdrantLabel})`);
+        : 'MongoDB vector fallback unavailable';
+      offline.push(`Vector store (${qdrantLabel})`);
     }
 
     if (offline.length > 0) {
@@ -237,9 +237,8 @@ export const getAiServiceHealth = asyncHandler(async (_req, res) => {
       aiServiceReady: aiHealth.ready,
       aiService: aiHealth,
       qdrantReady,
-      qdrantUrl:
-        process.env.QDRANT_URL ||
-        (process.env.NODE_ENV === 'production' ? null : 'http://127.0.0.1:6333'),
+      vectorStoreMode: getVectorStoreMode(),
+      qdrantUrl: isQdrantConfigured() ? process.env.QDRANT_URL : 'mongodb-atlas-fallback',
       queueReady: isQueueReady(),
       allProcessingReady: aiHealth.ready && qdrantReady,
     },

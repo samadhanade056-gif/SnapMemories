@@ -5,7 +5,9 @@ import { Photo } from '../src/models/Photo.js';
 import { Face } from '../src/models/Face.js';
 import {
   deleteVectorsByPhotoIds,
+  isQdrantConfigured,
   upsertFaceVectors,
+  vectorToBuffer,
 } from '../src/config/qdrant.js';
 import { detectAndEmbedPhoto } from '../src/services/aiClient.js';
 import {
@@ -96,6 +98,7 @@ export async function processPhotoJob(payload) {
       const faceId = new mongoose.Types.ObjectId();
       const qdrantPointId = crypto.randomUUID();
 
+      const useMongoVectors = !isQdrantConfigured();
       faceDocs.push({
         _id: faceId,
         eventId: photo.eventId,
@@ -105,6 +108,7 @@ export async function processPhotoJob(payload) {
         bbox: face.bbox,
         detScore: face.det_score || 0,
         qualityScore: face.quality_score || 0,
+        embeddingBytes: useMongoVectors ? vectorToBuffer(face.embedding) : null,
       });
 
       qdrantPoints.push({

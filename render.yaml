@@ -50,3 +50,22 @@ services:
         sync: false
       - key: AI_SERVICE_API_KEY
         sync: false
+
+
+  - type: web
+    name: snapmemories-ai
+    runtime: docker
+    plan: free
+    rootDir: ai-service
+    dockerfilePath: ./Dockerfile.free
+    branch: main
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: AI_SERVICE_ENV
+        value: production
+      - key: ALLOW_PRIVATE_IMAGE_URLS
+        value: "false"
+      - key: AI_SERVICE_API_KEY
+        sync: false
+

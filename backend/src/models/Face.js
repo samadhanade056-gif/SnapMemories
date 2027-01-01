@@ -53,6 +53,13 @@ const faceSchema = new mongoose.Schema(
       default: 0,
       min: 0,
     },
+    // Optional raw Float32Array (512-d, 2 KB) stored only when QDRANT_URL is not configured
+    // (zero-card MongoDB Atlas vector fallback). Excluded from default projections.
+    embeddingBytes: {
+      type: Buffer,
+      select: false,
+      default: null,
+    },
     createdAt: {
       type: Date,
       default: Date.now,

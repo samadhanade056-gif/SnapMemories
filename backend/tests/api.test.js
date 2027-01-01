@@ -1,6 +1,11 @@
 import request from 'supertest';
 import app from '../src/app.js';
 import { decryptAtRest, encryptAtRest } from '../src/utils/crypto.js';
+import {
+  FACE_VECTOR_SIZE,
+  cosineSimilarityBuffer,
+  vectorToBuffer,
+} from '../src/config/qdrant.js';
 
 describe('SnapMemories — Backend API & Security Suite', () => {
   test('GET /api/health returns 200 and service metadata', async () => {
@@ -78,5 +83,18 @@ describe('SnapMemories — Backend API & Security Suite', () => {
     const res = await request(app).get('/api/health');
     expect(res.headers['x-content-type-options']).toBe('nosniff');
     expect(res.headers['x-frame-options']).toBeDefined();
+  });
+
+  test('MongoDB vector fallback buffer & cosine similarity are exact', () => {
+    const a = new Array(FACE_VECTOR_SIZE).fill(0);
+    a[0] = 0.6;
+    a[1] = 0.8;
+    const b = new Array(FACE_VECTOR_SIZE).fill(0);
+    b[0] = -0.8;
+    b[1] = 0.6;
+    const bufA = vectorToBuffer(a);
+    expect(bufA.byteLength).toBe(FACE_VECTOR_SIZE * 4);
+    expect(cosineSimilarityBuffer(a, bufA)).toBeCloseTo(1.0, 5);
+    expect(cosineSimilarityBuffer(b, bufA)).toBeCloseTo(0.0, 5);
   });
 });
