@@ -84,7 +84,7 @@ export function SelfieSearch() {
   const streamRef = useRef(null);
   const fileInputRef = useRef(null);
 
-  const privateOnlyYou = Boolean(event?.settings?.privateOnlyYou);
+  const privateOnlyYou = !isDemo && event?.settings?.privateOnlyYou !== false;
   const [step, setStep] = useState(1); // 1: consent, 2: capture, 3: scanning, 4: results
   const [consentChecked, setConsentChecked] = useState(false);
 

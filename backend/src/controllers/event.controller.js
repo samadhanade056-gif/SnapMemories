@@ -92,9 +92,11 @@ export const createEvent = asyncHandler(async (req, res) => {
     settings: {
       allowDownload: settings?.allowDownload ?? true,
       requireGuestName: settings?.requireGuestName ?? false,
-      privateOnlyYou: settings?.privateOnlyYou ?? false,
+      privateOnlyYou: settings?.privateOnlyYou ?? true,
       // Private "Only You" albums require AI face search so guests can unlock their own photos
-      faceSearchEnabled: settings?.privateOnlyYou ? true : (settings?.faceSearchEnabled ?? true),
+      faceSearchEnabled: (settings?.privateOnlyYou ?? true)
+        ? true
+        : (settings?.faceSearchEnabled ?? true),
       liveMode: settings?.liveMode ?? true,
       expiryDate: settings?.expiryDate ?? null,
       albumQuota: settings?.albumQuota ?? 0,
@@ -218,7 +220,7 @@ export const updateEvent = asyncHandler(async (req, res) => {
 
   if (settings) {
     const nextPrivateOnlyYou =
-      settings.privateOnlyYou ?? event.settings?.privateOnlyYou ?? false;
+      settings.privateOnlyYou ?? event.settings?.privateOnlyYou ?? true;
     event.settings = {
       allowDownload: settings.allowDownload ?? event.settings?.allowDownload ?? true,
       requireGuestName:
@@ -298,8 +300,8 @@ export const duplicateEvent = asyncHandler(async (req, res) => {
     settings: {
       allowDownload: original.settings?.allowDownload ?? true,
       requireGuestName: original.settings?.requireGuestName ?? false,
-      privateOnlyYou: original.settings?.privateOnlyYou ?? false,
-      faceSearchEnabled: original.settings?.privateOnlyYou
+      privateOnlyYou: original.settings?.privateOnlyYou ?? true,
+      faceSearchEnabled: (original.settings?.privateOnlyYou ?? true)
         ? true
         : (original.settings?.faceSearchEnabled ?? true),
       liveMode: original.settings?.liveMode ?? true,

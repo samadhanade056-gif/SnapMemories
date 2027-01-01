@@ -31,7 +31,7 @@ const eventSettingsSchema = new mongoose.Schema(
     },
     privateOnlyYou: {
       type: Boolean,
-      default: false, // When true, hides full gallery so guests only see photos containing their own face
+      default: true, // Default: guests must scan selfie and only see matching photos
     },
     expiryDate: {
       type: Date,

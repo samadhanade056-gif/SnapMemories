@@ -141,7 +141,7 @@ export async function processPhotoJob(payload) {
     await syncEventAiStats(photo.eventId);
 
     const eventDoc = await Event.findById(photo.eventId).select('settings.privateOnlyYou').lean();
-    const isPrivateOnlyYou = Boolean(eventDoc?.settings?.privateOnlyYou);
+    const isPrivateOnlyYou = eventDoc?.settings?.privateOnlyYou !== false;
 
     const signed = getSignedPhotoUrls(photo);
     emitPhotoProcessed(

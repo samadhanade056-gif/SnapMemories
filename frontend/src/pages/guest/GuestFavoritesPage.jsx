@@ -10,7 +10,7 @@ export function GuestFavoritesPage() {
   const [loading, setLoading] = useState(true);
 
   const allowDownload = event?.settings?.allowDownload ?? true;
-  const privateOnlyYou = Boolean(event?.settings?.privateOnlyYou);
+  const privateOnlyYou = !isDemo && event?.settings?.privateOnlyYou !== false;
 
   useEffect(() => {
     if (isDemo || !event) {

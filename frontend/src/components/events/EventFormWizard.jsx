@@ -91,8 +91,8 @@ export function EventFormWizard({
     settings: {
       allowDownload: initialEvent?.settings?.allowDownload ?? true,
       requireGuestName: initialEvent?.settings?.requireGuestName ?? false,
-      privateOnlyYou: initialEvent?.settings?.privateOnlyYou ?? false,
-      faceSearchEnabled: initialEvent?.settings?.privateOnlyYou
+      privateOnlyYou: initialEvent?.settings?.privateOnlyYou ?? true,
+      faceSearchEnabled: (initialEvent?.settings?.privateOnlyYou ?? true)
         ? true
         : (initialEvent?.settings?.faceSearchEnabled ?? true),
       expiryDate: toDateInputValue(initialEvent?.settings?.expiryDate) || '',
@@ -111,8 +111,8 @@ export function EventFormWizard({
       settings: {
         allowDownload: initialEvent.settings?.allowDownload ?? true,
         requireGuestName: initialEvent.settings?.requireGuestName ?? false,
-        privateOnlyYou: initialEvent.settings?.privateOnlyYou ?? false,
-        faceSearchEnabled: initialEvent.settings?.privateOnlyYou
+        privateOnlyYou: initialEvent.settings?.privateOnlyYou ?? true,
+        faceSearchEnabled: (initialEvent.settings?.privateOnlyYou ?? true)
           ? true
           : (initialEvent.settings?.faceSearchEnabled ?? true),
         expiryDate: toDateInputValue(initialEvent.settings?.expiryDate) || '',

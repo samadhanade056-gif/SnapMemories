@@ -233,7 +233,7 @@ export const reviewPhoto = asyncHandler(async (req, res) => {
   await photo.save();
 
   const formatted = formatPhoto(photo);
-  if (reviewStatus === 'approved' && !event.settings?.privateOnlyYou) {
+  if (reviewStatus === 'approved' && event.settings?.privateOnlyYou === false) {
     emitPhotoApproved(event._id, {
       eventId: event._id.toString(),
       photoId: photo._id.toString(),

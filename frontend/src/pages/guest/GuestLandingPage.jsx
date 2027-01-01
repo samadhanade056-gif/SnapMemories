@@ -97,9 +97,25 @@ export function GuestLandingPage() {
 
   const needsName = Boolean(event?.settings?.requireGuestName && !guestName && !isDemo);
   const allowDownload = event?.settings?.allowDownload ?? true;
-  const privateOnlyYou = Boolean(event?.settings?.privateOnlyYou);
+  const privateOnlyYou = !isDemo && event?.settings?.privateOnlyYou !== false;
   const faceSearchEnabled = privateOnlyYou || (event?.settings?.faceSearchEnabled ?? true);
   const albumQuota = Number(event?.settings?.albumQuota) || 0;
+  const [matchedPhotos, setMatchedPhotos] = useState([]);
+
+  useEffect(() => {
+    if (!privateOnlyYou || !qrToken) {
+      setMatchedPhotos([]);
+      return;
+    }
+    try {
+      const cached = JSON.parse(
+        sessionStorage.getItem(`snapmemories_matched_photos_${qrToken}`) || '[]'
+      );
+      setMatchedPhotos(Array.isArray(cached) ? cached : []);
+    } catch {
+      setMatchedPhotos([]);
+    }
+  }, [privateOnlyYou, qrToken]);
 
   useEffect(() => {
     if (guestName && !clientName) setClientName(guestName);
@@ -426,29 +442,103 @@ export function GuestLandingPage() {
         </div>
       </section>
 
-      {/* Private Album Gate OR Public Masonry Gallery */}
+      {/* Private Album Gate (shows ONLY matched photos after selfie scan) OR Public Masonry Gallery */}
       {privateOnlyYou ? (
-        <section className="px-4 sm:px-6">
-          <div className="mx-auto max-w-lg rounded-3xl border border-gold/30 bg-cream p-8 text-center shadow-soft space-y-4">
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-subtle text-gold">
-              <Lock className="h-7 w-7" />
-            </div>
-            <h2 className="font-serif text-2xl font-semibold text-charcoal sm:text-3xl">
-              This Album Is Private
-            </h2>
-            <p className="text-sm leading-relaxed text-muted">
-              To protect every guest&apos;s privacy, the full wedding gallery is hidden.
-              Scan a quick selfie to see <strong className="text-charcoal">only the photos you appear in</strong>.
-            </p>
-            <div className="pt-2">
+        matchedPhotos.length > 0 ? (
+          <section id="guest-gallery" className="space-y-5 px-4 sm:px-6">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div>
+                <h2 className="font-serif text-2xl font-semibold text-charcoal sm:text-3xl">
+                  Your Matched Photos ({matchedPhotos.length})
+                </h2>
+                <p className="text-xs text-muted">
+                  Private view — only photos matching your selfie (75%+ confidence) are shown.
+                </p>
+              </div>
               <Link to={`/g/${qrToken}/search`}>
-                <Button size="lg" leftIcon={ScanFace}>
-                  Scan Selfie to View My Photos
+                <Button variant="outline" size="sm" leftIcon={ScanFace}>
+                  Rescan Selfie
                 </Button>
               </Link>
             </div>
-          </div>
-        </section>
+            <div className="columns-2 gap-3 space-y-3 sm:columns-3 sm:gap-4 sm:space-y-4">
+              {matchedPhotos.map((photo, index) => {
+                const isFav = favoriteIds.includes(photo.id);
+                return (
+                  <div
+                    key={photo.id}
+                    className="group relative break-inside-avoid overflow-hidden rounded-2xl border border-border bg-cream shadow-soft"
+                  >
+                    <img
+                      src={photo.thumbnailUrl || photo.imageUrl}
+                      alt={`Your matched photo ${index + 1}`}
+                      loading="lazy"
+                      className="block w-full object-cover"
+                    />
+                    {typeof photo.matchPercent === 'number' && (
+                      <div className="absolute left-2.5 top-2.5">
+                        <Badge
+                          variant="gold"
+                          size="sm"
+                          className="border-gold/40 bg-charcoal/80 text-gold-light backdrop-blur-sm"
+                        >
+                          {photo.matchPercent}% match
+                        </Badge>
+                      </div>
+                    )}
+                    <div className="absolute right-2.5 top-2.5 flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => handleToggleHeart(photo.id)}
+                        aria-label={isFav ? 'Remove favorite' : 'Save favorite'}
+                        className={cn(
+                          'inline-flex h-8 w-8 items-center justify-center rounded-full backdrop-blur-md transition-colors',
+                          isFav
+                            ? 'bg-blush text-danger'
+                            : 'bg-charcoal/45 text-ivory hover:bg-charcoal/75'
+                        )}
+                      >
+                        <Heart className={cn('h-3.5 w-3.5', isFav && 'fill-danger')} />
+                      </button>
+                      {allowDownload && (
+                        <a
+                          href={photo.imageUrl}
+                          download={photo.originalName || `my-photo-${index + 1}.jpg`}
+                          aria-label="Download photo"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-charcoal/45 text-ivory backdrop-blur-md hover:bg-gold"
+                        >
+                          <Download className="h-3.5 w-3.5" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : (
+          <section className="px-4 sm:px-6">
+            <div className="mx-auto max-w-lg rounded-3xl border border-gold/30 bg-cream p-8 text-center shadow-soft space-y-4">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-gold-subtle text-gold">
+                <Lock className="h-7 w-7" />
+              </div>
+              <h2 className="font-serif text-2xl font-semibold text-charcoal sm:text-3xl">
+                Scan Your Face to Unlock Your Gallery
+              </h2>
+              <p className="text-sm leading-relaxed text-muted">
+                To protect every guest&apos;s privacy, the gallery is hidden until you scan your selfie.
+                Only photos that match your face (<strong className="text-charcoal">75%+</strong>) will be shown.
+              </p>
+              <div className="pt-2">
+                <Link to={`/g/${qrToken}/search`}>
+                  <Button size="lg" leftIcon={ScanFace}>
+                    Scan Selfie to View My Photos
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </section>
+        )
       ) : (
         <section id="guest-gallery" className="space-y-5 px-4 sm:px-6">
         <div className="flex items-end justify-between gap-3">

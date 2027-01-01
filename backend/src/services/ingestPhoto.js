@@ -218,7 +218,7 @@ export async function ingestPhoto(file, eventId, source = 'web', uploaderInfo = 
   };
 
   // Emit real-time Socket.IO events (never broadcast photo URLs to guests in Private "Only You" albums)
-  const isPrivateOnlyYou = Boolean(event.settings?.privateOnlyYou);
+  const isPrivateOnlyYou = event.settings?.privateOnlyYou !== false;
   emitPhotoUploaded(
     event._id,
     {

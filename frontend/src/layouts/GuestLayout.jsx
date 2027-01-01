@@ -78,6 +78,7 @@ export function GuestLayout() {
           allowDownload: true,
           requireGuestName: false,
           faceSearchEnabled: true,
+          privateOnlyYou: false,
           expiryDate: null,
         },
       });
@@ -142,7 +143,7 @@ export function GuestLayout() {
     [favoriteIds, favStorageKey, isDemo, event?.id, qrToken]
   );
 
-  const privateOnlyYou = Boolean(event?.settings?.privateOnlyYou);
+  const privateOnlyYou = !isDemo && event?.settings?.privateOnlyYou !== false;
 
   const guestTabs = [
     ...(!privateOnlyYou
