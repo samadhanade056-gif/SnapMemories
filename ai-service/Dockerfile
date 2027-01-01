@@ -25,10 +25,11 @@ RUN pip install --upgrade pip && pip install -r requirements.txt
 # Copy application code
 COPY app ./app
 
-# Create non-root runtime user and model cache directory
-RUN useradd --create-home --shell /bin/bash appuser \
+# Create non-root runtime user (UID 1000 matches Hugging Face Spaces) and model cache directory
+RUN useradd --create-home --uid 1000 --shell /bin/bash appuser \
     && mkdir -p /app/models \
-    && chown -R appuser:appuser /app
+    && chown -R appuser:appuser /app \
+    && chmod -R 775 /app/models
 
 USER appuser
 

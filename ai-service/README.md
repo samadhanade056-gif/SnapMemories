@@ -1,3 +1,13 @@
+---
+title: SnapMemories AI Service
+emoji: 📸
+colorFrom: yellow
+colorTo: gray
+sdk: docker
+app_port: 8000
+pinned: false
+---
+
 # SnapMemories — Face Detection & Embedding Service
 
 FastAPI microservice powering face detection, quality filtering, and 512-d L2-normalized embeddings for wedding photo indexing and selfie search.
